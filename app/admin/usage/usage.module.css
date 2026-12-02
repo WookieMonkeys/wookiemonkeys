@@ -1,0 +1,179 @@
+/* The site's body never scrolls, so this page scrolls itself. */
+.page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 300;
+  --line: color-mix(in srgb, var(--fg) 12%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 45%, transparent);
+  --warn: #d9a441;
+  --bad: #e0574f;
+}
+
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.gate {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.head { display: flex; flex-direction: column; gap: 10px; }
+.headRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+.label {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.title {
+  font-family: var(--font-bubble), var(--font-inter), system-ui, sans-serif;
+  font-weight: 400;
+  font-size: clamp(40px, 8vw, 72px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.lede { font-size: 15px; line-height: 1.6; max-width: 62ch; }
+.muted { color: var(--soft); font-size: 12px; }
+.error { color: var(--bad); font-size: 13px; }
+
+.back, .btn {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  color: var(--fg);
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  font-family: inherit;
+}
+.back:hover, .btn:hover:not(:disabled) { opacity: 1; }
+.btn {
+  background: none;
+  border: 1px solid var(--line);
+  padding: 8px 20px;
+  cursor: none;
+}
+.btn:disabled { opacity: 0.35; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.card {
+  background: var(--bg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.big {
+  font-size: 34px;
+  font-weight: 100;
+  line-height: 1.1;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  position: relative;
+  height: 2px;
+  background: var(--line);
+  margin-top: 10px;
+}
+.meterFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 2px;
+  background: var(--fg);
+}
+.meter.warn .meterFill { background: var(--warn); }
+.meter.bad .meterFill { background: var(--bad); }
+
+.pctRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.pctRow .warn { color: var(--warn); }
+.pctRow .bad { color: var(--bad); }
+
+.detail { font-size: 12px; line-height: 1.5; color: var(--soft); margin-top: 6px; }
+
+.section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.notes {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 70ch;
+}
+.notes li::before { content: '— '; color: var(--soft); }
+
+.chartBox { display: flex; flex-direction: column; gap: 10px; }
+.chart { width: 100%; min-height: 180px; color: var(--fg); touch-action: pan-y; }
+.chart svg { display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.tick { fill: var(--soft); font-size: 10px; font-family: var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; background: var(--fg); display: inline-block; }
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.5em;
+}
+
+.tableWrap { overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.table th, .table td {
+  text-align: right;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.table th:first-child, .table td:first-child { text-align: left; padding-left: 0; }
+.table th {
+  font-weight: 400;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--soft);
+}

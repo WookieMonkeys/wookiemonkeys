@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { isAdminUser } from '@/lib/admin-auth'
 import BarcodeScanner from '@/components/BarcodeScanner'
 import styles from './vinyl.module.css'
 
-const ALLOWED_USER = process.env.NEXT_PUBLIC_ALLOWED_GITHUB_USER
 
 type Status = 'owned' | 'wanted'
 
@@ -73,7 +73,8 @@ export default function VinylPage() {
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const isOwner = true // TODO: re-enable — const isOwner = user?.user_metadata?.user_name === ALLOWED_USER
+  // Only hides controls. The API routes check the owner on the server.
+  const isOwner = isAdminUser(user)
 
   const owned = records.filter((r) => r.status === 'owned')
   const wanted = records.filter((r) => r.status === 'wanted')

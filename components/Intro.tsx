@@ -16,7 +16,7 @@ export default function Intro() {
   const [ballDone, setBallDone] = useState(false)
   const logoImgRef = useRef<HTMLImageElement>(null)
 
-  if (SKIP_ROUTES.includes(pathname)) return null
+  if (SKIP_ROUTES.some((r) => pathname === r || pathname.startsWith(r + '/'))) return null
 
   useEffect(() => {
     const theme = document.documentElement.getAttribute('data-theme') ?? 'dark'

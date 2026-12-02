@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { isAdminUser } from '@/lib/admin-auth'
 import styles from './admin.module.css'
-
-const ALLOWED_USER = process.env.NEXT_PUBLIC_ALLOWED_GITHUB_USER
 
 export default function AdminPage() {
   const [user, setUser] = useState<User | null>(null)
@@ -31,7 +31,7 @@ export default function AdminPage() {
     await supabase.auth.signOut()
   }
 
-  const isOwner = user?.user_metadata?.user_name === ALLOWED_USER
+  const isOwner = isAdminUser(user)
 
   return (
     <main className={styles.page}>
@@ -46,7 +46,8 @@ export default function AdminPage() {
         <div className={styles.box}>
           <p className={styles.label}>signed in as</p>
           <p className={styles.username}>@{user.user_metadata?.user_name}</p>
-          <button className={styles.btn} onClick={signOut}>sign out</button>
+          <Link className={styles.btn} href="/admin/usage">cloudflare usage</Link>
+          <button className={styles.btnGhost} onClick={signOut}>sign out</button>
         </div>
       )}
 

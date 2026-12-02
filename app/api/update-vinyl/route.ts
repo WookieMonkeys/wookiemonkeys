@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireAdmin } from '@/lib/admin-auth'
 
 const getSupabase = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -6,6 +7,8 @@ const getSupabase = () => createClient(
 )
 
 export async function PATCH(req: Request) {
+  const denied = await requireAdmin(req)
+  if (denied) return denied
   const { id, notes } = await req.json()
   if (!id) return Response.json({ error: 'Missing id' }, { status: 400 })
 

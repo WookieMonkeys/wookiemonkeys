@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireAdmin } from '@/lib/admin-auth'
 
 const DISCOGS_TOKEN = process.env.DISCOGS_TOKEN!
 const DISCOGS_USERNAME = process.env.DISCOGS_USERNAME!
@@ -68,7 +69,9 @@ function stripArtistSuffix(name: string) {
   return name.replace(/\s*\(\d+\)$/, '')
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAdmin(req)
+  if (denied) return denied
   try {
     const [releases, wants] = await Promise.all([
       fetchAllPages<DiscogsRelease>(
