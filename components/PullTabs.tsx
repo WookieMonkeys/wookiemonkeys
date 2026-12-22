@@ -10,17 +10,13 @@ interface Tab {
 }
 
 const LEFT: Tab[] = [
-  { label: 'About', href: '/work/about' },
-  { label: 'Resume', href: '/work/resume' },
   { label: 'Websites', href: '/work/websites' },
-  { label: 'Buddy', href: '/buddy' },
+  { label: 'Vinyl', href: '/vinyl' },
 ]
 
 const RIGHT: Tab[] = [
   { label: 'Music', href: 'https://open.spotify.com/artist/2wMknlekLTOb4vRWn61NO5' },
   { label: 'Photos', href: 'https://www.instagram.com/wookiemonkeys/' },
-  { label: 'Vinyl', href: '/vinyl' },
-  { label: 'Bass', href: '/work/bass' },
 ]
 
 function TabLink({ tab, index }: { tab: Tab; index: number }) {
