@@ -20,13 +20,12 @@ const STEP_MS = 1000 / 60
 // Height in CSS pixels, at the bottom of the canvas, that the tool tray covers.
 const FLOOR_INSET = 96
 const WALL_THICKNESS = 400
+// Canvas width, in CSS pixels, below which the layout is for a phone.
+const NARROW_SCREEN = 600
 const BUDDY_LABEL = 'buddy'
 // Bodies that share a negative group never collide with each other.
 const BUDDY_GROUP = -1
 
-const MAX_BALLS = 30
-const BALL_LIFE_STEPS = 360
-const PITCH_EVERY_STEPS = 8
 const MAX_FIRECRACKERS = 6
 const FUSE_STEPS = 75
 const MIN_SCORING_SPEED = 5
@@ -48,9 +47,8 @@ interface PartSprite {
   dy: number
 }
 
-interface Extra {
+interface Firecracker {
   body: Matter.Body
-  kind: 'ball' | 'firecracker'
   born: number
 }
 
@@ -144,7 +142,7 @@ export function createBuddyGame(
   const parts = new Map<PartId, Matter.Body>()
   let joints: { def: JointDef; parent: Matter.Body; child: Matter.Body }[] = []
 
-  let extras: Extra[] = []
+  let firecrackers: Firecracker[] = []
   let gloves: Glove[] = []
   let particles: Particle[] = []
   let texts: FloatingText[] = []
@@ -154,7 +152,6 @@ export function createBuddyGame(
   let tool: ToolId = 'hand'
   const pointer = { x: 0, y: 0, down: false }
   let grab: Matter.Constraint | null = null
-  let lastPitch = -PITCH_EVERY_STEPS
 
   let frame = 0
   let fg = '#ffffff'
@@ -255,7 +252,9 @@ export function createBuddyGame(
     canvas.height = Math.round(height * dpr)
 
     floorY = height - FLOOR_INSET
-    scale = Math.min((floorY * 0.66) / SPRITE.height, (width * 0.62) / SPRITE.width)
+    // On a narrow screen the buddy takes a smaller share of the width, which leaves room to throw it.
+    const widthShare = width < NARROW_SCREEN ? 0.36 : 0.62
+    scale = Math.min((floorY * 0.66) / SPRITE.height, (width * widthShare) / SPRITE.width)
     scale = Math.max(0.2, Math.min(0.9, scale))
     anchor = { x: width / 2, y: 60 * scale + 28 }
 
@@ -263,7 +262,7 @@ export function createBuddyGame(
     buddy = null
     hangConstraint = null
     grab = null
-    extras = []
+    firecrackers = []
     gloves = []
     lastScored.clear()
 
@@ -279,12 +278,12 @@ export function createBuddyGame(
   }
 
   function movingBodies(): Matter.Body[] {
-    return [...parts.values(), ...extras.map((e) => e.body)]
+    return [...parts.values(), ...firecrackers.map((e) => e.body)]
   }
 
-  function removeExtra(extra: Extra) {
-    Composite.remove(world, extra.body)
-    lastScored.delete(extra.body.id)
+  function removeFirecracker(firecracker: Firecracker) {
+    Composite.remove(world, firecracker.body)
+    lastScored.delete(firecracker.body.id)
   }
 
   // ── Score ────────────────────────────────────────────────────────────────
@@ -326,7 +325,7 @@ export function createBuddyGame(
       if (speed < MIN_SCORING_SPEED) continue
       if (frame - (lastScored.get(part.id) ?? -SCORE_COOLDOWN_STEPS) < SCORE_COOLDOWN_STEPS) continue
       lastScored.set(part.id, frame)
-      // A thrown object is worth more than a wall or the floor.
+      // A loose firecracker is worth more than a wall or the floor.
       award(Math.round(speed * (other.isStatic ? 0.5 : 1)), part.position.x, part.position.y)
     }
   })
@@ -334,7 +333,7 @@ export function createBuddyGame(
   // ── Tools ────────────────────────────────────────────────────────────────
 
   function startGrab() {
-    const candidates = [...parts.values()].reverse().concat(extras.map((e) => e.body))
+    const candidates = [...parts.values()].reverse().concat(firecrackers.map((e) => e.body))
     const hit = Query.point(candidates, pointer)[0]
     if (!hit) return
     grab = Constraint.create({
@@ -357,37 +356,6 @@ export function createBuddyGame(
   // Returns -1 when the pointer is left of the buddy and 1 when it is right.
   function pointerSide(): number {
     return pointer.x < requirePart('torso').position.x ? -1 : 1
-  }
-
-  function pitch() {
-    lastPitch = frame
-    const r = Math.max(8, 24 * scale)
-    const side = pointerSide()
-    const start = {
-      x: side < 0 ? r + 2 : width - r - 2,
-      y: Math.max(r + 2, Math.min(floorY - r - 2, pointer.y + height * 0.12)),
-    }
-    const dx = pointer.x - start.x
-    const dy = pointer.y - start.y
-    const dist = Math.hypot(dx, dy) || 1
-    const speed = 26 + 10 * scale
-    const ball = Bodies.circle(start.x, start.y, r, {
-      label: 'ball',
-      restitution: 0.55,
-      friction: 0.3,
-      frictionAir: 0.002,
-      density: 0.004,
-    })
-    Body.setVelocity(ball, { x: (dx / dist) * speed, y: (dy / dist) * speed - 1.5 })
-    Body.setAngularVelocity(ball, -side * 0.3)
-    Composite.add(world, ball)
-    extras.push({ body: ball, kind: 'ball', born: frame })
-
-    const balls = extras.filter((e) => e.kind === 'ball')
-    if (balls.length > MAX_BALLS) {
-      removeExtra(balls[0])
-      extras = extras.filter((e) => e !== balls[0])
-    }
   }
 
   function punch() {
@@ -415,7 +383,7 @@ export function createBuddyGame(
   }
 
   function dropFirecracker() {
-    if (extras.filter((e) => e.kind === 'firecracker').length >= MAX_FIRECRACKERS) return
+    if (firecrackers.length >= MAX_FIRECRACKERS) return
     const body = Bodies.rectangle(pointer.x, pointer.y, 14, 34, {
       label: 'firecracker',
       restitution: 0.3,
@@ -426,7 +394,7 @@ export function createBuddyGame(
     })
     Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.2)
     Composite.add(world, body)
-    extras.push({ body, kind: 'firecracker', born: frame })
+    firecrackers.push({ body, born: frame })
   }
 
   function explode(source: Matter.Body) {
@@ -453,35 +421,6 @@ export function createBuddyGame(
     if (hits > 0) award(15 + 12 * hits, at.x, at.y - 24)
   }
 
-  function blow() {
-    const radius = 520 * scale + 150
-    for (const body of movingBodies()) {
-      const dx = body.position.x - pointer.x
-      const dy = body.position.y - pointer.y
-      const dist = Math.hypot(dx, dy) || 1
-      if (dist >= radius) continue
-      const push = 1.1 * (1 - dist / radius)
-      Body.setVelocity(body, {
-        x: body.velocity.x + (dx / dist) * push,
-        y: body.velocity.y + (dy / dist) * push,
-      })
-    }
-    for (let i = 0; i < 2; i++) {
-      const angle = Math.random() * Math.PI * 2
-      particles.push({
-        x: pointer.x + Math.cos(angle) * 18,
-        y: pointer.y + Math.sin(angle) * 18,
-        vx: Math.cos(angle) * 13,
-        vy: Math.sin(angle) * 13,
-        life: 22,
-        maxLife: 22,
-        size: 2,
-        color: fg,
-        gravity: 0,
-      })
-    }
-  }
-
   // ── Pointer ──────────────────────────────────────────────────────────────
 
   function movePointer(event: PointerEvent) {
@@ -495,7 +434,6 @@ export function createBuddyGame(
     movePointer(event)
     pointer.down = true
     if (tool === 'hand') startGrab()
-    else if (tool === 'baseball') pitch()
     else if (tool === 'glove') punch()
     else if (tool === 'firecracker') dropFirecracker()
   }
@@ -535,9 +473,6 @@ export function createBuddyGame(
     frame++
     applyJointSprings()
 
-    if (pointer.down && tool === 'fan') blow()
-    if (pointer.down && tool === 'baseball' && frame - lastPitch >= PITCH_EVERY_STEPS) pitch()
-
     for (const glove of gloves) {
       glove.t += 0.16
       if (glove.t >= 1 && !glove.landed) {
@@ -547,18 +482,11 @@ export function createBuddyGame(
     }
     gloves = gloves.filter((g) => g.t < 2)
 
-    extras = extras.filter((extra) => {
-      const age = frame - extra.born
-      if (extra.kind === 'firecracker' && age >= FUSE_STEPS) {
-        explode(extra.body)
-        removeExtra(extra)
-        return false
-      }
-      if (extra.kind === 'ball' && age >= BALL_LIFE_STEPS) {
-        removeExtra(extra)
-        return false
-      }
-      return true
+    firecrackers = firecrackers.filter((firecracker) => {
+      if (frame - firecracker.born < FUSE_STEPS) return true
+      explode(firecracker.body)
+      removeFirecracker(firecracker)
+      return false
     })
 
     Engine.update(engine, STEP_MS)
@@ -636,31 +564,8 @@ export function createBuddyGame(
     }
   }
 
-  function drawBall(body: Matter.Body) {
-    const r = body.circleRadius ?? 10
-    ctx.save()
-    ctx.translate(body.position.x, body.position.y)
-    ctx.rotate(body.angle)
-    ctx.fillStyle = '#f4f1e8'
-    ctx.strokeStyle = '#8a8578'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.arc(0, 0, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.strokeStyle = '#c8322b'
-    ctx.lineWidth = Math.max(1, r * 0.12)
-    ctx.beginPath()
-    ctx.arc(-r * 1.1, 0, r * 0.9, -0.75, 0.75)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(r * 1.1, 0, r * 0.9, Math.PI - 0.75, Math.PI + 0.75)
-    ctx.stroke()
-    ctx.restore()
-  }
-
-  function drawFirecracker(extra: Extra) {
-    const body = extra.body
+  function drawFirecracker(firecracker: Firecracker) {
+    const body = firecracker.body
     ctx.save()
     ctx.translate(body.position.x, body.position.y)
     ctx.rotate(body.angle)
@@ -668,7 +573,7 @@ export function createBuddyGame(
     ctx.fillRect(-7, -17, 14, 34)
     ctx.fillStyle = '#ffd24a'
     ctx.fillRect(-7, -4, 14, 5)
-    const burnt = (frame - extra.born) / FUSE_STEPS
+    const burnt = (frame - firecracker.born) / FUSE_STEPS
     const fuse = 12 * (1 - burnt)
     ctx.strokeStyle = '#8a8578'
     ctx.lineWidth = 1.5
@@ -733,10 +638,7 @@ export function createBuddyGame(
     ctx.clearRect(0, 0, width, height)
     drawRoom()
     drawBuddy()
-    for (const extra of extras) {
-      if (extra.kind === 'ball') drawBall(extra.body)
-      else drawFirecracker(extra)
-    }
+    for (const firecracker of firecrackers) drawFirecracker(firecracker)
     for (const glove of gloves) drawGlove(glove)
     drawEffects()
   }
