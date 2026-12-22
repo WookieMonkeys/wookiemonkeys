@@ -1,14 +1,17 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTheme } from './ThemeProvider'
 import styles from './FilmGrain.module.css'
 
 // Largest opacity of one grain, from 0 to 1.
-const INTENSITY = 0.16
+const INTENSITY = 0.1
+// Share of INTENSITY that the light theme gets. Film shows most of its grain in dark areas.
+const LIGHT_THEME_SHARE = 0.25
 // Width of one grain in CSS pixels.
-const GRAIN_SIZE = 1
-// Display frames that each grain pattern stays on screen. 2 gives 30 patterns a second at 60 Hz.
-const FRAMES_PER_PATTERN = 2
+const GRAIN_SIZE = 1.3
+// New grain patterns per second.
+const PATTERNS_PER_SECOND = 8.4
 
 const VERTEX = `
 attribute vec2 aPos;
@@ -47,6 +50,9 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 // An animated film grain layer over the whole page. It renders nothing where WebGL is unavailable.
 export default function FilmGrain() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { theme } = useTheme()
+  const amountRef = useRef(INTENSITY)
+  amountRef.current = theme === 'light' ? INTENSITY * LIGHT_THEME_SHARE : INTENSITY
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -71,11 +77,12 @@ export default function FilmGrain() {
 
     const uSeed = gl.getUniformLocation(program, 'uSeed')
     const uSize = gl.getUniformLocation(program, 'uSize')
-    gl.uniform1f(gl.getUniformLocation(program, 'uAmount'), INTENSITY)
+    const uAmount = gl.getUniformLocation(program, 'uAmount')
 
     let seed = 1
     function draw() {
       gl!.uniform1f(uSeed, seed)
+      gl!.uniform1f(uAmount, amountRef.current)
       gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4)
     }
 
@@ -94,10 +101,10 @@ export default function FilmGrain() {
     // A visitor who asks for reduced motion gets one still pattern.
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let raf = 0
-    let frame = 0
-    function loop() {
-      frame++
-      if (frame % FRAMES_PER_PATTERN === 0) {
+    let lastPattern = 0
+    function loop(now: number) {
+      if (now - lastPattern >= 1000 / PATTERNS_PER_SECOND) {
+        lastPattern = now
         seed = (seed % 997) + 1
         draw()
       }
