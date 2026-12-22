@@ -1,4 +1,5 @@
 import styles from './page.module.css'
+import FilmGrain from '@/components/FilmGrain'
 import LogoReveal from '@/components/LogoReveal'
 import MarqueeBar from '@/components/MarqueeBar'
 import WheelMenu from '@/components/WheelMenu'
@@ -11,6 +12,7 @@ export default function Home() {
         <WheelMenu />
       </section>
       <MarqueeBar />
+      <FilmGrain />
     </main>
   )
 }
