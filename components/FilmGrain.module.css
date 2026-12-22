@@ -6,3 +6,8 @@
   pointer-events: none;
   z-index: 250;
 }
+
+/* Above the intro sequence (z-index 1000) and below the custom cursor (z-index 9999). */
+.grain.overIntro {
+  z-index: 1001;
+}

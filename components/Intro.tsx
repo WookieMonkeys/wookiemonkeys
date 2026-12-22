@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, useAnimation } from 'framer-motion'
+import FilmGrain from './FilmGrain'
 import styles from './Intro.module.css'
 
 const SKIP_ROUTES = ['/admin']
@@ -99,6 +100,7 @@ export default function Intro() {
           animate={logoControls}
         />
       </motion.div>
+      <FilmGrain overIntro />
     </>
   )
 }

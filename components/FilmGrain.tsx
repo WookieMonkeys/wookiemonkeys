@@ -48,7 +48,8 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 }
 
 // An animated film grain layer over the whole page. It renders nothing where WebGL is unavailable.
-export default function FilmGrain() {
+// With overIntro, the layer sits above the intro sequence. Otherwise it sits above the page only.
+export default function FilmGrain({ overIntro = false }: { overIntro?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { theme } = useTheme()
   const amountRef = useRef(INTENSITY)
@@ -118,5 +119,6 @@ export default function FilmGrain() {
     }
   }, [])
 
-  return <canvas ref={canvasRef} className={styles.grain} aria-hidden="true" />
+  const className = overIntro ? `${styles.grain} ${styles.overIntro}` : styles.grain
+  return <canvas ref={canvasRef} className={className} aria-hidden="true" />
 }
