@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import FilmGrain from '@/components/FilmGrain'
 import styles from './websites.module.css'
 
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 
 interface Site {
   name: string
-  about: string
   href: string
   // Text shown in the address bar of the preview frame.
   domain: string
@@ -21,14 +19,12 @@ interface Site {
 const SITES: Site[] = [
   {
     name: 'Elissa Mentesana',
-    about: 'A portfolio with a work index, an about page, and a polaroid mode.',
     href: 'https://elissamentesana.com/',
     domain: 'elissamentesana.com',
     image: '/websites/elissamentesana.webp',
   },
   {
     name: 'Come And Find Us',
-    about: 'A retro desktop with a tour map, a media player, and a slot machine.',
     href: 'https://www.comeandfindus.com',
     domain: 'comeandfindus.com',
     image: '/websites/comeandfindus.webp',
@@ -38,19 +34,12 @@ const SITES: Site[] = [
 export default function WebsitesPage() {
   return (
     <main className={styles.page}>
-      <Link href="/" className={styles.back}>
-        Back
-      </Link>
-
-      <h1 className={styles.heading}>Websites</h1>
-
       <ol className={styles.list}>
         {SITES.map((site, i) => (
           <li key={site.href} className={styles.site}>
             <div className={styles.text}>
               <span className={styles.number}>{String(i + 1).padStart(2, '0')}</span>
               <h2 className={styles.name}>{site.name}</h2>
-              <p className={styles.about}>{site.about}</p>
               <a href={site.href} target="_blank" rel="noopener noreferrer" className={styles.visit}>
                 Visit site
               </a>
